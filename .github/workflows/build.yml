@@ -37,10 +37,10 @@ jobs:
           $buildDir = Join-Path $project "bin\Release\net8.0"
           $packageName = "ch.nutho313.qsbt1.sdPlugin"
           $packageDir = Join-Path $env:RUNNER_TEMP $packageName
-          $zipPath = Join-Path $env:RUNNER_TEMP "ch.nutho313.qsbt1.streamDeckPlugin"
+          $packageFile = Join-Path $env:RUNNER_TEMP "ch.nutho313.qsbt1.streamDeckPlugin"
 
-          if (-not (Test-Path (Join-Path $buildDir "nutho313.QSBT1_Streamdeck.dll"))) {
-            throw "Build output DLL not found in $buildDir"
+          if (-not (Test-Path (Join-Path $buildDir "nutho313.QSBT1_Streamdeck.exe"))) {
+            throw "Build output executable not found in $buildDir"
           }
 
           if (Test-Path $packageDir) {
@@ -60,21 +60,22 @@ jobs:
           $mainDll = Join-Path $packageDir "nutho313.QSBT1_Streamdeck.dll"
           $aliasDll = Join-Path $packageDir "QSBT1_Streamdeck.dll"
           if ((Test-Path $mainDll) -and -not (Test-Path $aliasDll)) {
-            Copy-Item $mainDll -Destination $aliasDll -Force
+            Copy-Item $mainDll -Destination $packageDir -Force
           }
 
-          if (Test-Path "$zipPath.zip") {
-            Remove-Item "$zipPath.zip" -Force
+          $temporaryZip = "$packageFile.zip"
+          if (Test-Path $temporaryZip) {
+            Remove-Item $temporaryZip -Force
           }
-          Compress-Archive -Path $packageDir -DestinationPath "$zipPath.zip" -Force
-          Rename-Item "$zipPath.zip" "$zipPath"
+          Compress-Archive -Path $packageDir -DestinationPath $temporaryZip -Force
+          Move-Item $temporaryZip $packageFile -Force
 
-          Write-Host "Package created: $zipPath"
+          Write-Host "Installable package created: $packageFile"
 
       - name: Upload installable package
         uses: actions/upload-artifact@v4
         with:
           name: ch.nutho313.qsbt1.streamDeckPlugin
-          path: ${{ runner.temp }}\\ch.nutho313.qsbt1.streamDeckPlugin
+          path: ${{ runner.temp }}/ch.nutho313.qsbt1.streamDeckPlugin
           if-no-files-found: error
           retention-days: 14

@@ -1,0 +1,80 @@
+name: Build Stream Deck plugin
+
+on:
+  push:
+    branches: [main, "prepare-v2-build-release"]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore .\QSBT1_Streamdeck.csproj
+
+      - name: Build
+        run: dotnet build .\QSBT1_Streamdeck.csproj --configuration Release --no-restore --nologo
+
+      - name: Package Stream Deck plugin
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $project = (Get-Location).Path
+          $buildDir = Join-Path $project "bin\Release\net8.0"
+          $packageName = "ch.nutho313.qsbt1.sdPlugin"
+          $packageDir = Join-Path $env:RUNNER_TEMP $packageName
+          $zipPath = Join-Path $env:RUNNER_TEMP "ch.nutho313.qsbt1.streamDeckPlugin"
+
+          if (-not (Test-Path (Join-Path $buildDir "nutho313.QSBT1_Streamdeck.dll"))) {
+            throw "Build output DLL not found in $buildDir"
+          }
+
+          if (Test-Path $packageDir) {
+            Remove-Item $packageDir -Recurse -Force
+          }
+          New-Item -ItemType Directory -Path $packageDir | Out-Null
+          Copy-Item (Join-Path $buildDir "*") -Destination $packageDir -Recurse -Force
+          Copy-Item (Join-Path $project "manifest.json") -Destination $packageDir -Force
+          Copy-Item (Join-Path $project "pi") -Destination $packageDir -Recurse -Force
+          Copy-Item (Join-Path $project "images") -Destination $packageDir -Recurse -Force
+
+          $nativeDll = Join-Path $packageDir "runtimes\win-x64\native\libSkiaSharp.dll"
+          if (Test-Path $nativeDll) {
+            Copy-Item $nativeDll -Destination $packageDir -Force
+          }
+
+          $mainDll = Join-Path $packageDir "nutho313.QSBT1_Streamdeck.dll"
+          $aliasDll = Join-Path $packageDir "QSBT1_Streamdeck.dll"
+          if ((Test-Path $mainDll) -and -not (Test-Path $aliasDll)) {
+            Copy-Item $mainDll -Destination $aliasDll -Force
+          }
+
+          if (Test-Path "$zipPath.zip") {
+            Remove-Item "$zipPath.zip" -Force
+          }
+          Compress-Archive -Path $packageDir -DestinationPath "$zipPath.zip" -Force
+          Rename-Item "$zipPath.zip" "$zipPath"
+
+          Write-Host "Package created: $zipPath"
+
+      - name: Upload installable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ch.nutho313.qsbt1.streamDeckPlugin
+          path: ${{ runner.temp }}\\ch.nutho313.qsbt1.streamDeckPlugin
+          if-no-files-found: error
+          retention-days: 14

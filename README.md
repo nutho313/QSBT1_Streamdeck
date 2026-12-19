@@ -8,6 +8,7 @@
 **Control the Qubic System QS-BT1 seat belt tensioner directly from your Stream Deck.**
 
 [![Version](https://img.shields.io/badge/version-1.0-orange)](https://github.com/nutho313/QSBT1_Streamdeck/releases)
+[![Windows Build](https://github.com/nutho313/QSBT1_Streamdeck/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/nutho313/QSBT1_Streamdeck/actions/workflows/build.yml)
 [![Platform](https://img.shields.io/badge/platform-Windows-blue)](https://github.com/nutho313/QSBT1_Streamdeck)
 [![Stream Deck](https://img.shields.io/badge/Stream%20Deck-SDK%20v2-black)](https://developer.elgato.com)
 
@@ -248,6 +249,8 @@ powershell -ExecutionPolicy Bypass -File .\build-plugin.ps1
 ```
 
 Requires .NET 8 SDK and Stream Deck software installed.
+
+Pull requests and pushes are also built automatically on Windows by GitHub Actions. The workflow produces an installable `.streamDeckPlugin` artifact for validation before publishing a release.
 
 ---
 

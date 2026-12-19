@@ -60,7 +60,7 @@ jobs:
           $mainDll = Join-Path $packageDir "nutho313.QSBT1_Streamdeck.dll"
           $aliasDll = Join-Path $packageDir "QSBT1_Streamdeck.dll"
           if ((Test-Path $mainDll) -and -not (Test-Path $aliasDll)) {
-            Copy-Item $mainDll -Destination $packageDir -Force
+            Copy-Item $mainDll -Destination $aliasDll -Force
           }
 
           $temporaryZip = "$packageFile.zip"
